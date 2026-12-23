@@ -1,8 +1,8 @@
-# pg-backup-check
+# pg-backup-check: check PostgreSQL WAL archiving and backup settings
 
-A read-only script that checks PostgreSQL WAL archiving and backup settings on a Linux server. It finds running servers on its own and tells you what would stop you from recovering.
+You have PostgreSQL backups. Would they let you recover? This free, read-only script finds the settings and archiving failures that would stop you, on any Linux server and with any backup tool (pgBackRest, Barman, WAL-G or your own `archive_command`).
 
-It changes no settings, writes no files and sends nothing over the network.
+**Safe on a production server:** it changes no settings, writes no files, restarts nothing and sends nothing over the network. It is one Bash file that you can read before you run it.
 
 ## Run it
 
@@ -47,9 +47,11 @@ Exit codes: `0` no problems, `1` problems found, `2` something could not be chec
 
 Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. It does not work for managed databases such as RDS or Cloud SQL.
 
-## Automatic restore tests
+## Test that your backup restores
 
-I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that sets up pgBackRest, restores your latest backup every week and alerts you if it fails. This script is free and works without it.
+This script checks settings. Only a restore proves that a backup works. You can test one yourself: restore it into a separate directory, start it on another port and run a query on your own data.
+
+I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that does this every week and alerts you if it fails. It works with existing pgBackRest backups. This script is free and works without it.
 
 ## License
 
