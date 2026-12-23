@@ -49,7 +49,11 @@ Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. 
 
 ## Test that your backup restores
 
-This script checks settings. Only a restore proves that a backup works. You can test one yourself: restore it into a separate directory, start it on another port and run a query on your own data.
+This script checks settings. Only a restore proves that a backup works. You can test one yourself:
+
+- [Test a pgBackRest restore without touching production](https://pgsafe.netlify.app/test-pgbackrest-restore/)
+- [Recover deleted rows without stopping production](https://pgsafe.netlify.app/recover-deleted-rows-postgresql/)
+- [Find a missing WAL file that pgBackRest doesn't report](https://pgsafe.netlify.app/pgbackrest-missing-wal/)
 
 I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that does this every week and alerts you if it fails. It works with existing pgBackRest backups. This script is free and works without it.
 
