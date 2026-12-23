@@ -55,7 +55,7 @@ This script checks settings. Only a restore proves that a backup works. You can 
 - [Recover deleted rows without stopping production](https://pgsafe.netlify.app/recover-deleted-rows-postgresql/)
 - [Find a missing WAL file that pgBackRest doesn't report](https://pgsafe.netlify.app/pgbackrest-missing-wal/)
 
-I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that does this every week and alerts you if it fails. It works with existing pgBackRest backups. This script is free and works without it.
+I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that does this for you. You start it with one command, and it finds your pgBackRest backups or pg_dump files, restores one into a temporary copy and counts the rows. It can repeat this every week for pgBackRest backups and email you if it fails. [See how it works](https://pgsafe.netlify.app/getting-started/). This script is free and works without it.
 
 ## License
 
