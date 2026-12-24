@@ -1,6 +1,12 @@
-# pg-backup-check: check PostgreSQL WAL archiving and backup settings
+# pg-backup-check: would your PostgreSQL backups let you recover?
 
-You have PostgreSQL backups. Would they let you recover? This free, read-only script finds the settings and archiving failures that would stop you, on any Linux server and with any backup tool (pgBackRest, Barman, WAL-G or your own `archive_command`).
+A free, read-only script for anyone who runs PostgreSQL on their own Linux server. Run it once and see, in a few seconds, what would stop you from recovering:
+
+- WAL archiving that is off, failing, or only looks like it works
+- no recent base backup
+- a replication slot or a full disk that is about to stop the server
+
+It works with any backup tool: pgBackRest, Barman, WAL-G or your own `archive_command`.
 
 **Safe on a production server:** it changes no settings, writes no files, restarts nothing and sends nothing over the network. It is one Bash file that you can read before you run it.
 
@@ -55,15 +61,29 @@ Exit codes: `0` no problems, `1` problems found, `2` something could not be chec
 
 Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. It does not work on Windows or for managed databases such as RDS or Cloud SQL.
 
-## Test that your backup restores
+## Next step: test that your backup restores
 
-This script checks settings. Only a restore proves that a backup works. You can test one yourself:
+This script checks the server. Only a restore proves that a backup works. You can do that yourself with these free guides:
 
 - [Test a pgBackRest restore without touching production](https://pgsafe.netlify.app/test-pgbackrest-restore/)
 - [Recover deleted rows without stopping production](https://pgsafe.netlify.app/recover-deleted-rows-postgresql/)
 - [Find a missing WAL file that pgBackRest doesn't report](https://pgsafe.netlify.app/pgbackrest-missing-wal/)
 
-I also sell [pgsafe](https://pgsafe.netlify.app), a $29 kit that does this for you. You start it with one command, and it finds your pgBackRest backups or pg_dump files, restores one into a temporary copy and counts the rows. It can repeat this every week for pgBackRest backups and email you if it fails. [See how it works](https://pgsafe.netlify.app/getting-started/). This script is free and works without it.
+Or let [pgsafe](https://pgsafe.netlify.app), my paid kit ($29, one payment), do it for you:
+
+| | pg-backup-check (this script, free) | pgsafe ($29) |
+|---|---|---|
+| Checks WAL archiving, slots and disks | When you run it | Every hour, and it can email you if something is wrong |
+| Sets up pgBackRest backups | No | Yes, it asks you a few questions |
+| Restores a backup into a temporary copy and counts the rows | No | Yes, every week for pgBackRest, on request for `pg_dump` files |
+| Finds missing WAL files in a pgBackRest repository | No | Yes |
+| Helps you get back deleted rows | No | Yes |
+
+[See how pgsafe works, step by step](https://pgsafe.netlify.app/getting-started/). You don't need it to use this script.
+
+## Questions and problems
+
+Found a wrong result, or something that is not clear? [Open an issue](https://github.com/MuhammetGunay/pg-backup-check/issues) with the output of the script. Remove server names and paths first if they are private.
 
 ## License
 
