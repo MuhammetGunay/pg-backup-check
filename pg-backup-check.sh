@@ -7,7 +7,7 @@
 set -uo pipefail
 export LC_ALL=C
 
-VERSION=1.1.0
+VERSION=1.1.1
 FAILS=0; WARNS=0; ERRORS=0
 ok()   { printf '  [ OK ] %s\n' "$*"; }
 warn() { printf '  [WARN] %s\n' "$*"; WARNS=$((WARNS+1)); }
@@ -27,17 +27,23 @@ as_user() {
   if command -v runuser >/dev/null; then runuser -u "$u" -- "$@"; else sudo -u "$u" -- "$@"; fi
 }
 
-# One line per running server: data|bin|port|socket|user
+# One line per running server: data|bin|port|socket|user (port is empty if postmaster.pid cannot be read)
 instances() {
-  local pid ppid user comm parent data exe sock
+  local pid ppid user comm parent data exe info port sock
   while read -r pid ppid user comm; do
     [[ "$comm" == postgres || "$comm" == postmaster ]] || continue
     parent=$(ps -o comm= -p "$ppid" 2>/dev/null)
     [[ "$parent" == postgres || "$parent" == postmaster ]] && continue
-    data=$(readlink "/proc/$pid/cwd") && exe=$(readlink "/proc/$pid/exe") || continue
-    [[ -r "$data/postmaster.pid" ]] || continue
-    sock=$(sed -n 5p "$data/postmaster.pid")
-    echo "$data|$(dirname "${exe% (deleted)}")|$(sed -n 4p "$data/postmaster.pid")|${sock:-/tmp}|$user"
+    data=$(readlink "/proc/$pid/cwd"); exe=$(readlink "/proc/$pid/exe")
+    if [[ -z "$data" || -z "$exe" ]]; then
+      [[ -d "/proc/$pid" ]] && echo "process $pid||||$user"
+      continue
+    fi
+    # Read as the server's own user, so that a link placed there cannot make root read another file
+    info=$(cd / && as_user "$user" cat "$data/postmaster.pid" 2>/dev/null </dev/null)
+    port=$(sed -n 4p <<<"$info"); sock=$(sed -n 5p <<<"$info")
+    [[ "$port" =~ ^[0-9]+$ ]] || port=""
+    echo "$data|$(dirname "${exe% (deleted)}")|$port|${sock:-/tmp}|$user"
   done < <(ps -eo pid=,ppid=,user:64=,comm=)
 }
 
@@ -77,7 +83,7 @@ check_base_backup() {
   if [[ -z "$newest" ]]; then
     warn "no base backup recorded in pg_wal: WAL alone cannot restore a server (pg_dump and disk snapshots are not seen here)"; return
   fi
-  stop=$(sed -n 's/^STOP TIME: //p' "$newest")
+  stop=$(as_user "$user" sed -n 's/^STOP TIME: //p' "$newest" </dev/null)
   if ! at=$(date -d "$stop" +%s 2>/dev/null) || [[ -z "$stop" ]]; then err "cannot read the time of the last base backup"; return; fi
   days=$(( ($(date +%s) - at) / 86400 ))
   if (( days > 7 )); then warn "the last base backup ended $days days ago ($stop)"
@@ -116,9 +122,10 @@ check_disk() {
 
 check_instance() {
   local data="$1" bin="$2" port="$3" sock="$4" user="$5" out
-  printf '\nPostgreSQL on port %s (%s)\n' "$port" "$data"
+  printf '\nPostgreSQL on port %s (%s)\n' "${port:-unknown}" "$data"
+  [[ -n "$port" ]] || { err "cannot read postmaster.pid as $user: this server was not checked"; return; }
   local psql="$bin/psql"; [[ -x "$psql" ]] || psql=$(command -v psql) || { err "psql not found"; return; }
-  q() { as_user "$user" "$psql" -X -At -v ON_ERROR_STOP=1 -h "$sock" -p "$port" -U "$user" -d postgres -c "$1" </dev/null; }
+  q() { as_user "$user" "$psql" -X -w -At -v ON_ERROR_STOP=1 -h "$sock" -p "$port" -U "$user" -d postgres -c "$1" </dev/null; }
   if ! out=$(cd / && q "select pg_is_in_recovery()" 2>&1); then err "cannot connect as $user: ${out%%$'\n'*}"; return; fi
   if [[ "$out" == t ]]; then warn "this is a standby; run the check on the primary"; return; fi
   cd / || return
