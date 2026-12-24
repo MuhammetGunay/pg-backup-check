@@ -12,7 +12,7 @@ less pg-backup-check.sh
 sudo bash pg-backup-check.sh
 ```
 
-Example from a server where archiving is broken:
+Sample output, put together from several test runs, to show what problems look like:
 
 ```text
 PostgreSQL on port 5432 (/var/lib/postgresql/16/main)
@@ -22,6 +22,9 @@ PostgreSQL on port 5432 (/var/lib/postgresql/16/main)
   [FAIL] the last archive attempt failed: new WAL is not being saved
   [WARN] archiving has failed 6 time(s) since statistics were reset
   [FAIL] 13 WAL files are waiting to be archived
+  [WARN] the last base backup ended 23 days ago (2026-12-01 03:00:00 UTC)
+  [FAIL] replication slot old_standby is not in use and holds back 1819 MB of WAL: it can fill the disk
+  [WARN] disk /var is 84% full (6120 MB free)
   [ OK ] data checksums are on
 ```
 
@@ -30,9 +33,12 @@ PostgreSQL on port 5432 (/var/lib/postgresql/16/main)
 | Check | Why it matters |
 |---|---|
 | `wal_level` | `minimal` makes point-in-time recovery impossible |
-| `archive_mode`, `archive_command`, `archive_library` | Finds archiving that is off, empty, or set to something like `/bin/true` |
+| `archive_mode`, `archive_command`, `archive_library` | Finds archiving that is off, empty, set to something like `/bin/true`, or hiding its own errors with `\|\| true` |
 | `pg_stat_archiver` | Shows if the last archive attempt failed |
 | Waiting WAL files | Archiving that falls behind can fill the disk |
+| Last base backup | Without one, archived WAL is useless. Warns after 7 days. It reads the record that PostgreSQL keeps in `pg_wal` while archiving is on |
+| Replication slots | A slot that nobody uses keeps WAL until the disk is full |
+| Free disk space | PostgreSQL stops when it cannot write WAL. Checks the data and `pg_wal` disks |
 | Data checksums | Without them, disk corruption is harder to notice |
 
 Exit codes: `0` no problems, `1` problems found, `2` something could not be checked. You can use it in cron or monitoring.
@@ -40,12 +46,14 @@ Exit codes: `0` no problems, `1` problems found, `2` something could not be chec
 ## What it cannot tell you
 
 - **If your backup restores.** Only a restore can show that.
+- **Backups made with `pg_dump` or disk snapshots.** PostgreSQL keeps no record of them.
+- **If the last base backup still exists.** It sees when the backup ended, not the files.
 - **If your archive has gaps.** It reads the server, not the backup repository.
 - **A failure that has only just started with asynchronous archiving** (for example `archive-async` in pgBackRest). The counters can still look healthy right after the storage goes down. Run the check regularly.
 
 ## Requirements
 
-Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. It does not work for managed databases such as RDS or Cloud SQL.
+Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. It does not work on Windows or for managed databases such as RDS or Cloud SQL.
 
 ## Test that your backup restores
 
