@@ -78,7 +78,7 @@ Or let [pgsafe](https://pgsafe.netlify.app), my paid kit ($29, one payment), do 
 | Sets up pgBackRest backups | No | Yes, it asks you a few questions |
 | Restores a backup into a temporary copy and counts the rows | No | Yes, every week or every day for pgBackRest, on request for `pg_dump` files |
 | Finds missing WAL files in a pgBackRest repository | No | Yes |
-| Helps you get back deleted rows | No | Yes |
+| Gets back deleted or changed rows, only the ones you choose | No | Yes |
 
 [See how pgsafe works, step by step](https://pgsafe.netlify.app/getting-started/). You don't need it to use this script.
 
