@@ -68,12 +68,13 @@ This script checks the server. Only a restore proves that a backup works. You ca
 - [Test a pgBackRest restore without touching production](https://pgsafe.netlify.app/test-pgbackrest-restore/)
 - [Recover deleted rows without stopping production](https://pgsafe.netlify.app/recover-deleted-rows-postgresql/)
 - [Find a missing WAL file that pgBackRest doesn't report](https://pgsafe.netlify.app/pgbackrest-missing-wal/)
+- [What to do when `pgbackrest verify` takes too long, and why it can hide a damaged backup](https://pgsafe.netlify.app/pgbackrest-verify-slow/)
 
 Or let [pgsafe](https://pgsafe.netlify.app), my paid kit ($29, one payment), do it for you:
 
 | | pg-backup-check (this script, free) | pgsafe ($29) |
 |---|---|---|
-| Checks WAL archiving, slots and disks | When you run it | Every hour, and it can email you if something is wrong |
+| Checks WAL archiving, replication slots and disk space | When you run it | Every hour, and it can email you if something is wrong |
 | Sets up pgBackRest backups | No | Yes, it asks you a few questions |
 | Restores a backup into a temporary copy and counts the rows | No | Yes, every week for pgBackRest, on request for `pg_dump` files |
 | Finds missing WAL files in a pgBackRest repository | No | Yes |
