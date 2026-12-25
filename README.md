@@ -80,7 +80,7 @@ Or let [pgsafe](https://pgsafe.netlify.app), my paid kit ($29, one payment), do 
 | Finds missing WAL files in a pgBackRest repository | No | Yes |
 | Gets back deleted or changed rows, only the ones you choose | No | Yes |
 
-[See how pgsafe works, step by step](https://pgsafe.netlify.app/getting-started/). You don't need it to use this script.
+The [pgsafe guide](docs/README.md) shows how to install and use it, and explains [every error message](docs/errors.md). You don't need pgsafe to use this script.
 
 ## Questions and problems
 
