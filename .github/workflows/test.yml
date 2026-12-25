@@ -10,7 +10,7 @@ jobs:
   shellcheck:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: shellcheck pg-backup-check.sh
   postgresql:
     runs-on: ubuntu-24.04
@@ -19,7 +19,7 @@ jobs:
       matrix:
         version: [14, 15, 16, 17, 18, 19]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install PostgreSQL ${{ matrix.version }}
         run: |
           sudo systemctl stop postgresql || true
@@ -27,6 +27,9 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo pg_dropcluster --stop 16 main || true
           sudo apt-get install -y postgresql-${{ matrix.version }}
+          pg_lsclusters -h | grep -q . || sudo pg_createcluster ${{ matrix.version }} main
+          sudo systemctl restart postgresql@${{ matrix.version }}-main
+          sleep 2
           pg_lsclusters
       - name: Archiving is off, so the script must report a problem
         run: |
