@@ -1,0 +1,54 @@
+name: test
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 1 * *"
+permissions:
+  contents: read
+jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck pg-backup-check.sh
+  postgresql:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL ${{ matrix.version }}
+        run: |
+          sudo systemctl stop postgresql || true
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo pg_dropcluster --stop 16 main || true
+          sudo apt-get install -y postgresql-${{ matrix.version }}
+          pg_lsclusters
+      - name: Archiving is off, so the script must report a problem
+        run: |
+          rc=0; sudo bash pg-backup-check.sh || rc=$?
+          test "$rc" = 1
+      - name: Archiving works, so the script must report OK
+        run: |
+          cd /
+          sudo install -d -o postgres /var/lib/wal-archive
+          sudo -u postgres psql -c "alter system set archive_mode = on" -c "alter system set archive_command = 'cp %p /var/lib/wal-archive/%f'"
+          sudo systemctl restart postgresql@${{ matrix.version }}-main
+          sudo -u postgres pg_basebackup -D /var/tmp/base
+          sudo -u postgres psql -c "select pg_switch_wal()"
+          sleep 3
+          sudo bash "$GITHUB_WORKSPACE/pg-backup-check.sh"
+          sudo bash "$GITHUB_WORKSPACE/pg-backup-check.sh" --nagios --disk-pct 99
+      - name: Archiving fails, so the script must report critical
+        run: |
+          cd /
+          sudo -u postgres psql -c "alter system set archive_command = 'false'" -c "select pg_reload_conf()"
+          sleep 1
+          sudo -u postgres psql -c "create table t (i int)" -c "select pg_switch_wal()"
+          sleep 3
+          rc=0; sudo bash "$GITHUB_WORKSPACE/pg-backup-check.sh" --nagios || rc=$?
+          test "$rc" = 2
