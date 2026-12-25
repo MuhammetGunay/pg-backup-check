@@ -2,7 +2,7 @@
 
 [pgsafe guide](README.md) / errors
 
-[pgsafe](https://pgsafe.netlify.app) by Geribase checks that your PostgreSQL backups restore. When something is wrong it says so in one sentence, with a number such as `PGS-1012`. The number stays the same in every version from 1.7.0 on. Using an older version? Search this page for the text of the message.
+[pgsafe](https://pgsafe.netlify.app) by Geribase checks that your PostgreSQL backups restore. When something is wrong it says so in one sentence, with a number such as `PGS-1012`. The number stays the same in every version from 1.7.1 on. Using an older version? Search this page for the text of the message.
 
 To see the present state of a server:
 
@@ -52,7 +52,7 @@ sudo ls -l /var/log/pgbackrest
 **This server is a standby.** Run pgsafe on the primary. After a failover, set it up on the new primary.
 
 ### PGS-1009
-**This PostgreSQL version is not supported.** pgsafe supports versions 12 to 18.
+**This PostgreSQL version is not supported.** pgsafe supports versions 12 to 19.
 
 ### PGS-1010
 **pgsafe can't connect to PostgreSQL.** The server may be starting, stopping or at its connection limit. If it runs, check that the OS user of PostgreSQL may log in over the local socket: `pg_hba.conf` needs a line `local all postgres peer`.
@@ -96,10 +96,13 @@ sudo ls -l /var/log/pgbackrest
 **systemd is not running**, for example in a container. Run `pgsafe-setup.sh --no-systemd` and schedule the scripts yourself with cron.
 
 ### PGS-1021
-**This directory can't be used.** It can't be created, or it is a system directory or the data directory of PostgreSQL. Choose an empty directory of its own.
+**This directory can't be used.** It is a system directory, it belongs to a live database or to the backups, pgsafe didn't make what is in it, or the user of PostgreSQL can't write there. pgsafe stops, deletes and restores only in directories that it made itself, so nothing was changed. Choose an empty directory of its own.
 
 ### PGS-1022
 **The port for the temporary copy is in use.** Set `RESTORE_TEST_PORT` in the configuration to a free port.
+
+### PGS-1023
+**PostgreSQL is running but doesn't answer.** Your applications are probably waiting too. Look at a full or slow disk, at storage that is gone (NFS), at the load (`top`) and at the log of PostgreSQL. pgsafe waits only a short time, sends this alert and tries again at the next run.
 
 ## Backups and WAL archiving
 
@@ -157,7 +160,10 @@ sudo ls -l /var/log/pgbackrest
 **Your own check returned something other than `t`.** The backup restores, but `RESTORE_TEST_SQL` says that the data is not what you expect. Run the same query on the live database and compare.
 
 ### PGS-3008
-**A table in the copy can't be read.** This can be real damage. Run the test again with an older backup and check the live database, for example with `pg_amcheck` (PostgreSQL 14 and newer).
+**A table in the copy can't be read.** This can be real damage. The message names the table or file. Run the test again with an older backup and check the live database, for example with `pg_amcheck` (PostgreSQL 14 and newer).
+
+### PGS-3009
+**The restore test was stopped before it was finished.** Under systemd it may take 6 hours. For a large database, raise the limit with `sudo systemctl edit pgsafe-restore-test.service` (a `[Service]` section with `TimeoutStartSec=12h`), put the copy on a faster disk, or set `RESTORE_TEST_READ=catalog`.
 
 ## Getting back data
 

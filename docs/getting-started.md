@@ -5,7 +5,7 @@
 You need:
 
 - Linux with systemd and root access
-- a running PostgreSQL server, version 12 to 18, that is the primary and not a standby
+- a running PostgreSQL server, version 12 to 19, that is the primary and not a standby
 - pgBackRest 2.59.3 or newer, for automatic backups. Tests of pg_dump files work without it
 
 Try it on a test server first.

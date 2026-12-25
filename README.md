@@ -26,7 +26,6 @@ PostgreSQL on port 5432 (/var/lib/postgresql/16/main)
   [ OK ] archive_mode is on
   [ OK ] archive_command is set
   [FAIL] the last archive attempt failed: new WAL is not being saved
-  [WARN] archiving has failed 6 time(s) since statistics were reset
   [FAIL] 13 WAL files are waiting to be archived
   [WARN] the last base backup ended 23 days ago (2026-12-01 03:00:00 UTC)
   [FAIL] replication slot old_standby is not in use and holds back 1819 MB of WAL: it can fill the disk
@@ -40,14 +39,43 @@ PostgreSQL on port 5432 (/var/lib/postgresql/16/main)
 |---|---|
 | `wal_level` | `minimal` makes point-in-time recovery impossible |
 | `archive_mode`, `archive_command`, `archive_library` | Finds archiving that is off, empty, set to something like `/bin/true`, or hiding its own errors with `\|\| true` |
-| `pg_stat_archiver` | Shows if the last archive attempt failed |
+| `pg_stat_archiver` | Shows if the last archive attempt failed, or if any failed in the last 24 hours |
 | Waiting WAL files | Archiving that falls behind can fill the disk |
 | Last base backup | Without one, archived WAL is useless. Warns after 7 days. It reads the record that PostgreSQL keeps in `pg_wal` while archiving is on |
 | Replication slots | A slot that nobody uses keeps WAL until the disk is full |
 | Free disk space | PostgreSQL stops when it cannot write WAL. Checks the data and `pg_wal` disks |
 | Data checksums | Without them, disk corruption is harder to notice |
+| A server that hangs | If PostgreSQL runs but gives no answer within 10 seconds, that is reported as a problem |
+| On a standby | Connection to the primary, how far it is behind, and disk space. Run the script on the primary too |
 
-Exit codes: `0` no problems, `1` problems found, `2` something could not be checked. You can use it in cron or monitoring.
+Exit codes: `0` no problems, `1` problems found, `2` something could not be checked.
+
+## Change the limits
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--backup-days N` | Warn when the last base backup is older than N days | 7 |
+| `--slot-mb N` | Limit for the WAL that a replication slot holds back, in MB | 1024 |
+| `--disk-pct N` | A disk this full is a problem, 10 points below is a warning | 90 |
+| `--lag-min N` | Warn when a standby is more than N minutes behind | 15 |
+
+## Use it with your monitoring
+
+**Checkmk:** save this as `/usr/lib/check_mk_agent/local/3600/pg_backup` and make it executable. The directory `3600` runs it once an hour. You get one service for each PostgreSQL server.
+
+```bash
+#!/bin/bash
+exec bash /usr/local/bin/pg-backup-check.sh --checkmk
+```
+
+```text
+0 "PostgreSQL backup 5432" - 8 checks passed
+2 "PostgreSQL backup 5433" - FAIL the last archive attempt failed: new WAL is not being saved
+```
+
+**Nagios, Icinga and others:** `pg-backup-check.sh --nagios` prints one line and exits with `0` ok, `1` warning, `2` critical or `3` unknown. It needs root, so allow it with `sudo` for the monitoring user.
+
+In both modes, data checksums that are off are not reported.
 
 ## What it cannot tell you
 
@@ -59,7 +87,7 @@ Exit codes: `0` no problems, `1` problems found, `2` something could not be chec
 
 ## Requirements
 
-Linux, Bash, root access and PostgreSQL 12 or newer. Tested with PostgreSQL 16. It does not work on Windows or for managed databases such as RDS or Cloud SQL.
+Linux, Bash, root access and PostgreSQL 12 or newer. Version 1.2.0 was tested on Ubuntu 24.04 with every PostgreSQL version from 12 to 19. It does not work on Windows or for managed databases such as RDS or Cloud SQL.
 
 ## Next step: test that your backup restores
 
