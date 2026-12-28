@@ -25,7 +25,9 @@ Choose with the arrow keys and Enter, or type the number. `q` goes back.
 
 pgsafe is a paid kit: $29, one payment, for all servers of one organization. New versions cost nothing extra.
 
-- Buy it or read more: [pgsafe.netlify.app](https://pgsafe.netlify.app)
+- Watch the 3-minute demo: [pgsafe.netlify.app/#demo](https://pgsafe.netlify.app/#demo)
+- Search an error number: [pgsafe.netlify.app/errors](https://pgsafe.netlify.app/errors/)
+- Buy it or ask a question first: [pgsafe.netlify.app](https://pgsafe.netlify.app)
 - Already bought it? Download the newest version: [polar.sh/pgsafe/portal](https://polar.sh/pgsafe/portal). Sign in with the email address of your order.
 - Want to check your server first? [pg-backup-check](../README.md) in this repository is free and changes nothing.
 
