@@ -136,6 +136,26 @@ sudo ls -l /var/log/pgbackrest
 ### PGS-2010
 **`pgbackrest verify` found damaged files or didn't finish.** Take a new full backup and test it. Check the disk or the storage that holds the backups.
 
+### PGS-2011
+**PostgreSQL has damaged pages.** The disk or the memory of this server changed data that PostgreSQL had written. pgBackRest found it while it took the backup, and the message names the table or index. The backup was saved, but the damage is in it too.
+
+pgsafe doesn't delete older backups until a new backup has no damage, because an older one may still hold the good pages. This needs more space, so watch the disk.
+
+- **An index:** build it again with `reindex index concurrently <name>`, then take a new backup.
+- **A table:** get the rows from an older backup into a temporary copy with `sudo pgsafe`, **Get back data**, and compare. Don't restart the server or delete anything before you have a copy of the good rows.
+- Check the disks (`dmesg`, `smartctl`) and the memory. Damage often comes back until the hardware is replaced.
+
+### PGS-2012
+**Another server writes into the backup storage of this server.** Usually somebody cloned this server, or restored it on another machine for a test, and the clone still has the same backup settings. The message shows the time of its last file.
+
+Your live databases are fine, and pgsafe goes on restoring the data of this server only. But the clone fills your storage, and if it makes backups too, they can push out the ones of this server. Do this soon:
+
+1. Find the clone. On the clone, run `sudo pgsafe` and remove pgsafe. If it never had pgsafe, set `archive_mode = off` there and restart its PostgreSQL. **Do this on the clone, never on this server.**
+2. If the clone needs backups, give it a storage of its own.
+3. Take a full backup of this server. The alert ends 24 hours after the last file of the clone.
+
+If this server is the old one and the other server has taken over its work (failover), it is the other way round: use pgsafe on the new server and switch this one off.
+
 ## Restore test
 
 ### PGS-3001
@@ -164,6 +184,12 @@ sudo ls -l /var/log/pgbackrest
 
 ### PGS-3009
 **The restore test was stopped before it was finished.** Under systemd it may take 6 hours. For a large database, raise the limit with `sudo systemctl edit pgsafe-restore-test.service` (a `[Service]` section with `TimeoutStartSec=12h`), put the copy on a faster disk, or set `RESTORE_TEST_READ=catalog`.
+
+### PGS-3010
+**A temporary copy couldn't be stopped or deleted.** Your live databases are not affected, but the copy uses disk space. The usual reason is a disk that hangs or storage that is gone. When the disk works again, run the command from **PGS-3004** or the next restore test: both delete the copy.
+
+### PGS-3011
+**An index or a table in the restored copy is damaged.** The message names it. The same damage is probably in the live database, where it can give wrong results without any error. Check there with `pg_amcheck`. A damaged index can be rebuilt with `reindex index concurrently <name>`. If a table is damaged, an older backup may still be good. pgsafe keeps the older backups until a restore test passes again, so after the repair take a backup and run the test.
 
 ## Getting back data
 

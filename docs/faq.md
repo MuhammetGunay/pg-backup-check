@@ -8,7 +8,7 @@ The setup changes the settings for WAL archiving and may need one restart, after
 
 ## Which versions work?
 
-PostgreSQL 12 to 19 with pgBackRest 2.59.3 or newer, on Linux with systemd. It was tested on Oracle Linux 8.9 with PostgreSQL 16 and on Ubuntu 24.04 with PostgreSQL 12 to 19.
+PostgreSQL 12 to 19 with pgBackRest 2.59.3 or newer, on Linux with systemd. Version 1.8.0 was tested on Ubuntu 24.04 with PostgreSQL 12 to 19 and on Oracle Linux 8 with PostgreSQL 16.
 
 ## Does it work with RDS, Cloud SQL or another managed database?
 
@@ -37,6 +37,14 @@ About 1.2 times the size of your databases, for as long as the test runs. It run
 ## Can I use it with standbys?
 
 Yes, on the primary. Rows you put back reach the standbys by replication. After a failover, set pgsafe up on the new primary.
+
+## I cloned my server. What about the backups?
+
+The clone still has the backup settings, so it writes into the backup storage of the first server. Remove pgsafe on the clone, or give the clone a storage of its own. From version 1.8.0 on, pgsafe sends an alert when this happens ([PGS-2012](errors.md#pgs-2012)) and restores only the data of its own server.
+
+## Can I connect it to my monitoring?
+
+Yes. `sudo pgsafe check` gives one result with an exit code. It has formats for Checkmk and Nagios, and JSON for other tools.
 
 ## Can I use it with Patroni?
 

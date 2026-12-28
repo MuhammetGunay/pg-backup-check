@@ -78,6 +78,16 @@ Then pgsafe takes the first full backup and restores it. At the end you see `PAS
 | Sunday, 02:30 | Full backup |
 | Wednesday 04:00, or every day at 04:00 | Restore test |
 
+## Monitoring and report
+
+These commands only read:
+
+| Command | What you get |
+|---|---|
+| `sudo pgsafe check` | One line per check: backup age, restore test, WAL archiving, disks, slots. Exit code 0 ok, 1 warning, 2 critical, 3 unknown |
+| `sudo pgsafe check --checkmk`, `--nagios` or `--json` | The same in the format of your monitoring |
+| `sudo pgsafe report` | The backups and restore tests of this month, how long a restore took and how much work could have been lost. `--html` makes a page |
+
 The times are in the time zone of the server. Backups start up to some minutes later.
 
 ## What it changes on your server
