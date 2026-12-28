@@ -116,7 +116,10 @@ sudo ls -l /var/log/pgbackrest
 **WAL archiving is switched off.** You can't go back to a moment after the last backup. Run `sudo pgsafe` to finish the setup. If somebody switched it off on purpose, ask why first.
 
 ### PGS-2004
-**No WAL file was archived for longer than your limit** (`ARCHIVE_MAX_AGE_MIN`). On a quiet server this can be normal: raise the limit or leave it empty. On a busy server, do the same as for PGS-2002.
+**WAL files don't reach the backup storage in time.** There are two messages:
+
+- **A finished WAL file waits for many minutes.** PostgreSQL reports no error, but archiving hangs or is too slow. Check that the storage answers, then do the same as for PGS-2002. The files stay on this server until they are saved, so watch the disk.
+- **No WAL file was archived for longer than your limit** (`ARCHIVE_MAX_AGE_MIN`). On a quiet server this can be normal: raise the limit or leave it empty.
 
 ### PGS-2005
 **pgBackRest couldn't send a WAL file in the background.** The message contains its error. Do the same as for PGS-2002.
@@ -146,7 +149,7 @@ pgsafe doesn't delete older backups until a new backup has no damage, because an
 - Check the disks (`dmesg`, `smartctl`) and the memory. Damage often comes back until the hardware is replaced.
 
 ### PGS-2012
-**Another server writes into the backup storage of this server.** Usually somebody cloned this server, or restored it on another machine for a test, and the clone still has the same backup settings. The message shows the time of its last file.
+**Another server writes into the backup storage of this server.** Usually somebody cloned this server, or restored it on another machine for a test, and the clone still has the same backup settings. The message shows the time of its last file, or the name of a WAL file that is not from this server.
 
 Your live databases are fine, and pgsafe goes on restoring the data of this server only. But the clone fills your storage, and if it makes backups too, they can push out the ones of this server. Do this soon:
 
@@ -154,7 +157,28 @@ Your live databases are fine, and pgsafe goes on restoring the data of this serv
 2. If the clone needs backups, give it a storage of its own.
 3. Take a full backup of this server. The alert ends 24 hours after the last file of the clone.
 
+**If the message names a WAL file,** the clone was made by copying the disk, and PostgreSQL can't save its own file with this name. First switch off the clone. Then delete the file of the clone in the storage. This finds it:
+
+```
+sudo -u postgres pgbackrest --stanza=main repo-ls --recurse archive | grep <name of the WAL file>
+```
+
+And this deletes it. Check the name twice, because a deleted file can't be brought back:
+
+```
+sudo -u postgres pgbackrest --stanza=main repo-rm "archive/<the line that you found>"
+```
+
+PostgreSQL then saves its own file within a minute. Take a full backup, and run a restore test.
+
 If this server is the old one and the other server has taken over its work (failover), it is the other way round: use pgsafe on the new server and switch this one off.
+
+### PGS-2013
+**The backup storage does not answer.** Usually the server of a network drive (NFS) is down or can't be reached. Your databases keep running, but new changes are not saved, and there are no backups until the storage is back.
+
+1. Check the network and the server that holds the drive. `df -h` hangs too while the drive doesn't answer.
+2. When the drive is back, PostgreSQL saves the waiting files by itself. Run `sudo pgsafe check` after some minutes.
+3. Until then the waiting files stay on the disk of this server, so watch its free space.
 
 ## Restore test
 

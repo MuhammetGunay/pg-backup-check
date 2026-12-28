@@ -8,7 +8,7 @@ The setup changes the settings for WAL archiving and may need one restart, after
 
 ## Which versions work?
 
-PostgreSQL 12 to 19 with pgBackRest 2.59.3 or newer, on Linux with systemd. Version 1.8.0 was tested on Ubuntu 24.04 with PostgreSQL 12 to 19 and on Oracle Linux 8 with PostgreSQL 16.
+PostgreSQL 12 to 19 with pgBackRest 2.59.3 or newer, on Linux with systemd. Version 1.8.1 was tested on Ubuntu 24.04 with PostgreSQL 12 to 19 and on Oracle Linux 8 with PostgreSQL 16.
 
 ## Does it work with RDS, Cloud SQL or another managed database?
 
