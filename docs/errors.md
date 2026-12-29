@@ -180,13 +180,20 @@ If this server is the old one and the other server has taken over its work (fail
 2. When the drive is back, PostgreSQL saves the waiting files by itself. Run `sudo pgsafe check` after some minutes.
 3. Until then the waiting files stay on the disk of this server, so watch its free space.
 
+### PGS-2014
+**A backup was stopped before it filled the disk.** The backups are on a disk that your server also needs, and less than 5% (or 5 GB on a large disk) was free. Your older backups are still there, but there is no new one. The unfinished backup may still use space: the next backup continues it or deletes it.
+
+1. See what uses the space: `df -h`.
+2. Move the backups to another disk or to S3: `sudo pgsafe`, then **Settings**. Or make room on this disk.
+3. Take a backup: `sudo pgsafe`, or `sudo /opt/pgsafe/bin/pgsafe-backup.sh full`.
+
 ## Restore test
 
 ### PGS-3001
 **The restore test stopped with an error.** Don't rely on this backup until a test passes. The reason is in `/var/log/pgbackrest` and in `side.log` in the directory of the temporary copy.
 
 ### PGS-3002
-**There is not enough space for the temporary copy.** It needs about 1.2 times the size of your databases. On the disk of your live database, 10% also stays free. Choose a directory on another disk: `sudo pgsafe`, then **Test the newest backup**.
+**There is not enough space for the temporary copy.** It needs about 1.2 times the size of your databases. On a disk that your server needs, 10% also stays free. Choose a directory on another disk: `sudo pgsafe`, then **Test the newest backup**.
 
 ### PGS-3003
 **The newest backup is too old.** The nightly backup didn't run or failed. Look for PGS-2001 and check `systemctl list-timers 'pgsafe-*'`. If you back up less often on purpose, raise `RESTORE_TEST_MAX_LAG_HOURS`.
@@ -214,6 +221,9 @@ If this server is the old one and the other server has taken over its work (fail
 
 ### PGS-3011
 **An index or a table in the restored copy is damaged.** The message names it. The same damage is probably in the live database, where it can give wrong results without any error. Check there with `pg_amcheck`. A damaged index can be rebuilt with `reindex index concurrently <name>`. If a table is damaged, an older backup may still be good. pgsafe keeps the older backups until a restore test passes again, so after the repair take a backup and run the test.
+
+### PGS-3012
+**The temporary copy was closed before it filled the disk.** Your live database is not affected. A copy can grow larger than the backup, because all changes since the backup are added to it. Choose a directory on another disk: `sudo pgsafe`, then **Test the newest backup** or **Get back deleted or changed data**. A new full backup also helps, because fewer changes have to be added.
 
 ## Getting back data
 
